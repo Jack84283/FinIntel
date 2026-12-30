@@ -1117,14 +1117,15 @@ def test_pr38_index_anomaly_collision_preserves_legacy_review_state(tmp_path):
 def test_truncated_quality_scan_resumes_from_durable_cursor(tmp_path):
     db = tmp_path / "quality.sqlite3"
     seed_quality_database(db)
+    as_of = date(2026, 11, 1)
 
-    first = run_quality_scan(db, max_findings=2)
+    first = run_quality_scan(db, max_findings=2, as_of=as_of)
     assert first["truncated"] is True
     assert first["cursor_start"] == 0
     assert first["cursor_next"] == 2
     assert first["findings_examined"] == first["findings_stored"] == 2
 
-    second = run_quality_scan(db, max_findings=2)
+    second = run_quality_scan(db, max_findings=2, as_of=as_of)
     assert second["resumed"] is True
     assert second["cursor_start"] == first["cursor_next"]
     assert second["persisted_findings_total"] > first["persisted_findings_total"]
@@ -1133,7 +1134,7 @@ def test_truncated_quality_scan_resumes_from_durable_cursor(tmp_path):
     for _ in range(10):
         if result["complete"]:
             break
-        result = run_quality_scan(db, max_findings=2)
+        result = run_quality_scan(db, max_findings=2, as_of=as_of)
     assert result["complete"] is True
     assert result["truncated"] is False
     assert result["persisted_findings_total"] == result["total_known_findings"]
@@ -1149,6 +1150,7 @@ def test_bounded_batches_preserve_all_candidates_without_scanning_remaining_hist
 ):
     db = tmp_path / "quality.sqlite3"
     seed_quality_database(db)
+    as_of = date(2026, 11, 1)
     observed_rows = []
     original = quality_module._iter_query_rows
 
@@ -1158,7 +1160,7 @@ def test_bounded_batches_preserve_all_candidates_without_scanning_remaining_hist
             yield row
 
     monkeypatch.setattr(quality_module, "_iter_query_rows", tracked_rows)
-    result = run_quality_scan(db, max_findings=2)
+    result = run_quality_scan(db, max_findings=2, as_of=as_of)
 
     assert result["status"] == "partial"
     assert result["findings_stored"] == 2
@@ -1170,13 +1172,13 @@ def test_bounded_batches_preserve_all_candidates_without_scanning_remaining_hist
 
     bounded = [item["fingerprint"] for item in result["examples"]]
     while not result["complete"]:
-        result = run_quality_scan(db, max_findings=2)
+        result = run_quality_scan(db, max_findings=2, as_of=as_of)
         bounded.extend(item["fingerprint"] for item in result["examples"])
     assert result["persisted_findings_total"] == result["total_known_findings"]
 
     reference = tmp_path / "reference.sqlite3"
     seed_quality_database(reference)
-    full = run_quality_scan(reference)
+    full = run_quality_scan(reference, as_of=as_of)
     assert set(bounded) <= {item["fingerprint"] for item in full["examples"]}
 
 
@@ -1253,8 +1255,9 @@ def test_resumed_quality_scan_seeks_from_phase_source_key(tmp_path, monkeypatch)
 def test_quality_scan_reports_truncation_and_report_counts_all_known_findings(tmp_path):
     db = tmp_path / "quality.sqlite3"
     seed_quality_database(db)
+    as_of = date(2026, 11, 1)
 
-    result = run_quality_scan(db, max_findings=2)
+    result = run_quality_scan(db, max_findings=2, as_of=as_of)
     assert result["status"] == "partial"
     assert result["complete"] is False
     assert result["truncated"] is True
@@ -1262,7 +1265,7 @@ def test_quality_scan_reports_truncation_and_report_counts_all_known_findings(tm
     assert result["total_known_findings"] == result["findings_examined"]
     assert result["persisted_findings_total"] == 2
 
-    report = quality_report(db, limit=2)
+    report = quality_report(db, limit=2, as_of=as_of)
     assert report["status"] == "partial"
     assert report["complete"] is False
     assert report["truncated"] is False

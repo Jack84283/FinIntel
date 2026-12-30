@@ -1,6 +1,7 @@
 """Offline evidence-based overlap regression fixtures for Issue #31."""
 
 import sqlite3
+from datetime import UTC, datetime, timedelta
 
 import pytest
 from fastapi.testclient import TestClient
@@ -175,7 +176,7 @@ def test_empty_overlap_is_zero_only_when_both_snapshots_exist(tmp_path):
         ("SP500", "NDX", "2026-10-01", "\n", 20, 0),
         ("SP500", "NDX", "2026-10-01", "", 101, 0),
         ("SP500", "NDX", "2026-10-01", "", 20, -1),
-        ("SP500", "NDX", "2026-12-01", "", 20, 0),
+        ("SP500", "NDX", (datetime.now(UTC).date() + timedelta(days=1)).isoformat(), "", 20, 0),
     ],
 )
 def test_invalid_inputs_rejected_without_writes(tmp_path, left, right, when, query, limit, offset):
