@@ -1,6 +1,7 @@
 """Snapshot-only index membership trend contracts (Issue #31)."""
 
 import sqlite3
+from datetime import UTC, datetime, timedelta
 
 import pytest
 from fastapi.testclient import TestClient
@@ -165,7 +166,11 @@ def test_rejects_source_evidence_postdating_claimed_snapshot(tmp_path):
     [
         {"code": "VIX", "from_as_of": "2026-10-01", "to_as_of": "2026-10-20"},
         {"code": "SP500", "from_as_of": "2026-10-21", "to_as_of": "2026-10-20"},
-        {"code": "SP500", "from_as_of": "2026-10-01", "to_as_of": "2026-12-01"},
+        {
+            "code": "SP500",
+            "from_as_of": "2026-10-01",
+            "to_as_of": (datetime.now(UTC).date() + timedelta(days=1)).isoformat(),
+        },
         {"code": "SP500", "from_as_of": "2026-10-01", "to_as_of": "2026-10-20", "limit": 101},
         {"code": "SP500", "from_as_of": "2026-10-01", "to_as_of": "2026-10-20", "offset": -1},
     ],
