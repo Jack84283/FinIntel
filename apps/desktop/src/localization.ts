@@ -111,6 +111,10 @@ const translations = {
 } as const;
 
 const additionalChinese: Readonly<Record<string, string>> = {
+  "Comparison charts": "对比图表",
+  "Chart": "图表",
+  "Close chart": "关闭图表",
+  "Add chart tab": "添加图表标签页",
   "Comparison": "对比",
   "Actual close": "实际收盘值",
   "Intraday history is not available in local daily data.": "本地日线数据不包含日内行情。",
